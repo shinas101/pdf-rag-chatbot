@@ -1,6 +1,7 @@
-// NEXUS PDF RAG & OCR Visual Intelligence Frontend Controller
+// PDFChatbot PDF RAG & OCR Visual Intelligence Frontend Controller
 
 const API_BASE = window.location.origin;
+
 
 // DOM Element References
 const apiKeyInput = document.getElementById('apiKeyInput');
@@ -372,7 +373,7 @@ function setupChatHandlers() {
         documentPagesData = [];
         currentPageIndex = 0;
         try {
-            localStorage.removeItem('nexus_chat_history');
+            localStorage.removeItem('pdfchatbot_chat_history');
         } catch (e) {}
         
         try {
@@ -401,13 +402,14 @@ function setupChatHandlers() {
                 </div>
                 <div class="chat-bubble ai-bubble p-4.5 rounded-2xl max-w-[88%] text-xs leading-relaxed font-sans">
                     <div class="flex items-center justify-between mb-1.5 border-b border-slate-800/60 pb-1.5">
-                        <span class="font-bold text-indigo-300 font-sans tracking-tight">Nexus Assistant</span>
+                        <span class="font-bold text-indigo-300 font-sans tracking-tight">PDFChatbot Assistant</span>
                         <span class="text-[10px] font-mono text-slate-500">Cleared</span>
                     </div>
                     Session & temporary storage cleared. Upload a document to begin.
                 </div>
             </div>
         `;
+
         lucide.createIcons();
     });
 }
@@ -525,7 +527,7 @@ function createAiMessageBubble() {
     const header = document.createElement('div');
     header.className = 'font-sans font-bold text-indigo-300 text-xs mb-2 pb-1 border-b border-slate-800/60 flex items-center justify-between';
     header.innerHTML = `
-        <span class="flex items-center gap-1.5"><i data-lucide="sparkles" class="w-3.5 h-3.5 text-indigo-400"></i> Nexus Assistant</span>
+        <span class="flex items-center gap-1.5"><i data-lucide="sparkles" class="w-3.5 h-3.5 text-indigo-400"></i> PDFChatbot Assistant</span>
     `;
 
     const textContentElement = document.createElement('div');
@@ -691,11 +693,11 @@ function setupExportHandlers() {
             alert('No conversation history to export.');
             return;
         }
-        let md = `# Nexus RAG Conversation Log\n\n`;
+        let md = `# PDFChatbot RAG Conversation Log\n\n`;
         conversationHistoryData.forEach((item, i) => {
             md += `### Q${i + 1}: ${item.question}\n\n${item.answer}\n\n---\n\n`;
         });
-        downloadBlob(md, 'nexus_chat_history.md', 'text/markdown');
+        downloadBlob(md, 'pdfchatbot_chat_history.md', 'text/markdown');
     });
 
     exportJsonBtn.addEventListener('click', () => {
@@ -703,7 +705,7 @@ function setupExportHandlers() {
             alert('No conversation history to export.');
             return;
         }
-        downloadBlob(JSON.stringify(conversationHistoryData, null, 2), 'nexus_chat_history.json', 'application/json');
+        downloadBlob(JSON.stringify(conversationHistoryData, null, 2), 'pdfchatbot_chat_history.json', 'application/json');
     });
 }
 
@@ -800,7 +802,7 @@ function setupPromptChips() {
 
 function saveChatHistory() {
     try {
-        localStorage.setItem('nexus_chat_history', JSON.stringify(conversationHistoryData));
+        localStorage.setItem('pdfchatbot_chat_history', JSON.stringify(conversationHistoryData));
     } catch (e) {
         console.log('LocalStorage save error:', e);
     }
@@ -808,7 +810,7 @@ function saveChatHistory() {
 
 function restoreChatHistory() {
     try {
-        const saved = localStorage.getItem('nexus_chat_history');
+        const saved = localStorage.getItem('pdfchatbot_chat_history');
         if (saved) {
             const parsed = JSON.parse(saved);
             if (Array.isArray(parsed) && parsed.length > 0) {
@@ -819,4 +821,3 @@ function restoreChatHistory() {
         console.log('LocalStorage restore error:', e);
     }
 }
-

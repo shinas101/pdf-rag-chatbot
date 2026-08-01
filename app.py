@@ -18,7 +18,7 @@ except ImportError:
 
 
 def main():
-    print("--- NEXUS PDF RAG System ---")
+    print("--- PDFChatbot RAG System ---")
     api_key = os.getenv("GEMINI_API_KEY", "").strip()
     if not api_key:
         api_key = input("Enter your Gemini API Key: ").strip()

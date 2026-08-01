@@ -8,7 +8,7 @@ from fastapi.responses import FileResponse
 from app.config import FIGURES_DIR, PAGE_IMAGES_DIR, STATIC_DIR, clear_all_storage
 from app.api.routes import router as api_router
 
-app = FastAPI(title="NEXUS PDF RAG & OCR Bot API", version="3.0")
+app = FastAPI(title="PDFChatbot API", version="3.0")
 
 @app.on_event("startup")
 def startup_event():

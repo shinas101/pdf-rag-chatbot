@@ -1,1 +1,1 @@
-# NEXUS PDF RAG Bot Package
+# PDFChatbot Package
