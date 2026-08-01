@@ -371,12 +371,16 @@ function setupChatHandlers() {
         conversationHistoryData = [];
         documentPagesData = [];
         currentPageIndex = 0;
+        try {
+            localStorage.removeItem('nexus_chat_history');
+        } catch (e) {}
         
         try {
             await fetch(`${API_BASE}/api/clear-storage`, { method: 'POST' });
         } catch (e) {
             console.log('Error clearing server storage:', e);
         }
+
 
         renderCurrentPage();
         renderFiguresGallery([]);
@@ -713,12 +717,106 @@ function downloadBlob(content, filename, contentType) {
     URL.revokeObjectURL(url);
 }
 
-// Prompt Chips
+// Prompt Chips & Intelligence Action Buttons
 function setupPromptChips() {
+    const autoSummarizeBtn = document.getElementById('autoSummarizeBtn');
+    const autoFaqBtn = document.getElementById('autoFaqBtn');
+
+    if (autoSummarizeBtn) {
+        autoSummarizeBtn.addEventListener('click', async () => {
+            const apiKey = apiKeyInput.value.trim();
+            if (!apiKey) {
+                alert('Please enter a valid Gemini API Key.');
+                return;
+            }
+            appendUserMessage('✨ Generate Executive Summary of Document');
+            const { messageContainer, textContentElement, actionsContainer } = createAiMessageBubble();
+
+            try {
+                const response = await fetch(`${API_BASE}/api/summarize`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ api_key: apiKey })
+                });
+                if (!response.ok) {
+                    const err = await response.json();
+                    throw new Error(err.detail || 'Summarization failed');
+                }
+                const data = await response.json();
+                textContentElement.innerHTML = marked.parse(data.summary);
+                messageContainer.classList.remove('typing-cursor');
+                actionsContainer.classList.remove('hidden');
+                conversationHistoryData.push({ question: '✨ Generate Executive Summary of Document', answer: data.summary });
+                saveChatHistory();
+            } catch (e) {
+                textContentElement.innerHTML = `<span class="text-rose-400 font-mono">Error: ${e.message}</span>`;
+                messageContainer.classList.remove('typing-cursor');
+            }
+        });
+    }
+
+    if (autoFaqBtn) {
+        autoFaqBtn.addEventListener('click', async () => {
+            const apiKey = apiKeyInput.value.trim();
+            if (!apiKey) {
+                alert('Please enter a valid Gemini API Key.');
+                return;
+            }
+            appendUserMessage('❓ Generate Document FAQs');
+            const { messageContainer, textContentElement, actionsContainer } = createAiMessageBubble();
+
+            try {
+                const response = await fetch(`${API_BASE}/api/generate-faqs`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ api_key: apiKey })
+                });
+                if (!response.ok) {
+                    const err = await response.json();
+                    throw new Error(err.detail || 'FAQ generation failed');
+                }
+                const data = await response.json();
+                textContentElement.innerHTML = marked.parse(data.faqs);
+                messageContainer.classList.remove('typing-cursor');
+                actionsContainer.classList.remove('hidden');
+                conversationHistoryData.push({ question: '❓ Generate Document FAQs', answer: data.faqs });
+                saveChatHistory();
+            } catch (e) {
+                textContentElement.innerHTML = `<span class="text-rose-400 font-mono">Error: ${e.message}</span>`;
+                messageContainer.classList.remove('typing-cursor');
+            }
+        });
+    }
+
     document.querySelectorAll('.prompt-chip').forEach(chip => {
         chip.addEventListener('click', () => {
             userInput.value = chip.innerText;
             chatForm.dispatchEvent(new Event('submit'));
         });
     });
+
+    restoreChatHistory();
 }
+
+function saveChatHistory() {
+    try {
+        localStorage.setItem('nexus_chat_history', JSON.stringify(conversationHistoryData));
+    } catch (e) {
+        console.log('LocalStorage save error:', e);
+    }
+}
+
+function restoreChatHistory() {
+    try {
+        const saved = localStorage.getItem('nexus_chat_history');
+        if (saved) {
+            const parsed = JSON.parse(saved);
+            if (Array.isArray(parsed) && parsed.length > 0) {
+                conversationHistoryData = parsed;
+            }
+        }
+    } catch (e) {
+        console.log('LocalStorage restore error:', e);
+    }
+}
+

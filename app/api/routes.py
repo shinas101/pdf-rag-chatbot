@@ -16,7 +16,9 @@ from app.core.rag_pipeline import (
     extract_pdf_documents_and_figures,
     get_text_chunks,
     get_vectorstore,
-    format_context_with_figures
+    format_context_with_figures,
+    generate_document_summary,
+    generate_document_faqs
 )
 
 router = APIRouter()
@@ -31,6 +33,14 @@ class QueryRequest(BaseModel):
     question: str
     api_key: str
     pdf_paths: Optional[List[str]] = None
+    temperature: Optional[float] = 0.3
+    top_k: Optional[int] = 4
+    model_name: Optional[str] = "gemini-2.5-flash"
+
+
+class SummarizeRequest(BaseModel):
+    api_key: str
+    model_name: Optional[str] = "gemini-2.5-flash"
 
 
 @router.get("/health")
@@ -51,6 +61,26 @@ def clear_storage_endpoint():
     current_pdf_paths = []
     current_documents = []
     return {"status": "success", "message": "All temporary storage files purged."}
+
+
+@router.post("/summarize")
+def summarize_document(req: SummarizeRequest):
+    """Generates an executive summary of the currently loaded document."""
+    global current_documents
+    if not current_documents:
+        raise HTTPException(status_code=400, detail="No document uploaded to summarize.")
+    summary = generate_document_summary(current_documents, req.api_key, model_name=req.model_name or "gemini-2.5-flash")
+    return {"summary": summary}
+
+
+@router.post("/generate-faqs")
+def generate_faqs_document(req: SummarizeRequest):
+    """Generates top 5 key FAQs from the currently loaded document."""
+    global current_documents
+    if not current_documents:
+        raise HTTPException(status_code=400, detail="No document uploaded to generate FAQs.")
+    faqs = generate_document_faqs(current_documents, req.api_key, model_name=req.model_name or "gemini-2.5-flash")
+    return {"faqs": faqs}
 
 
 @router.get("/figures")
@@ -95,7 +125,9 @@ def list_document_pages():
 async def upload_pdfs(
     files: List[UploadFile] = File(...),
     api_key: str = Form(...),
-    ocr_mode: str = Form("auto")
+    ocr_mode: str = Form("auto"),
+    chunk_size: int = Form(1000),
+    chunk_overlap: int = Form(200)
 ):
     """
     Handles PDF file uploads, performs text & figure extraction + OCR, and indexes FAISS vectorstore.
@@ -129,7 +161,7 @@ async def upload_pdfs(
         if not documents:
             raise HTTPException(status_code=400, detail="Could not extract text or figures from PDF files.")
 
-        chunks = get_text_chunks(documents, "Google AI")
+        chunks = get_text_chunks(documents, "Google AI", chunk_size=chunk_size, chunk_overlap=chunk_overlap)
         vectorstore = get_vectorstore(chunks, "Google AI", api_key, index_path=FAISS_INDEX_DIR)
 
         current_vectorstore = vectorstore
@@ -173,12 +205,16 @@ async def upload_pdfs(
 async def query_stream(req: QueryRequest):
     """
     Streams AI answer tokens in real-time with retrieved figure metadata using SSE.
+    Supports dynamic Temperature, Top-K, and Model selection.
     """
     global current_vectorstore, current_pdf_paths
 
     question = req.question.strip()
     api_key = req.api_key.strip()
     pdf_paths = req.pdf_paths or current_pdf_paths
+    temp = req.temperature if req.temperature is not None else 0.3
+    top_k = req.top_k or 4
+    model_name = req.model_name or "gemini-2.5-flash"
 
     if not question or not api_key:
         raise HTTPException(status_code=400, detail="Question and API Key are required.")
@@ -197,7 +233,7 @@ async def query_stream(req: QueryRequest):
     try:
         embeddings = GoogleGenerativeAIEmbeddings(model="models/gemini-embedding-001", google_api_key=api_key)
         new_db = FAISS.load_local(FAISS_INDEX_DIR, embeddings, allow_dangerous_deserialization=True)
-        docs = new_db.similarity_search(question, k=4)
+        docs = new_db.similarity_search(question, k=top_k)
 
         context_text, retrieved_figures = format_context_with_figures(docs)
 
@@ -227,7 +263,7 @@ User Question:
 
 Answer:
 """
-        model = ChatGoogleGenerativeAI(model="gemini-2.5-flash", temperature=0.3, google_api_key=api_key)
+        model = ChatGoogleGenerativeAI(model=model_name, temperature=temp, google_api_key=api_key)
         prompt = PromptTemplate(template=prompt_template, input_variables=["context", "question"])
         chain = prompt | model | StrOutputParser()
 
@@ -239,15 +275,15 @@ Answer:
             yield f"data: {json.dumps(meta_event)}\n\n"
             await asyncio.sleep(0.01)
 
-            for chunk in chain.stream({"context": context_text, "question": question}):
+            async for chunk in chain.astream({"context": context_text, "question": question}):
                 event_data = {
                     "type": "token",
                     "content": chunk
                 }
                 yield f"data: {json.dumps(event_data)}\n\n"
-                await asyncio.sleep(0.01)
 
-            yield f"data: {json.dumps({'type': 'done'})}\n\n"
+            done_event = {"type": "done"}
+            yield f"data: {json.dumps(done_event)}\n\n"
 
         return StreamingResponse(generate_events(), media_type="text/event-stream")
 

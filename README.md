@@ -18,13 +18,19 @@
 - 🤖 **2-Tier Hybrid OCR Engine**:
   - **Tier 1 (Local Tesseract)**: Fast local OCR via `pytesseract`.
   - **Tier 2 (Gemini 2.5 Flash Vision OCR)**: Renders scanned pages as images and uses Gemini 2.5 Flash multimodal vision capabilities to transcribe noisy scanned PDFs without needing local C++ binary installations.
+- ✨ **Document Intelligence Actions**:
+  - **Auto Executive Summarizer (`POST /api/summarize`)**: One-click structured executive summary generation for uploaded PDF documents.
+  - **Document FAQ Generator (`POST /api/generate-faqs`)**: One-click creation of top 5 relevant document questions and answers.
+- 🎛️ **Dynamic RAG Settings**: Customize Temperature, Top-K Retrieval (`k=2..8`), Model selection (`Gemini 2.5 Flash / Pro`), Chunk Size, and Overlap.
 - ⚡ **Real-Time Token Streaming**: Streams AI responses in real-time via Server-Sent Events (SSE) with live markdown rendering and interactive page citation badges (`(Page X)`).
 - 🎤 **Voice Search & Speech Synthesis**: Integrated Web Speech API for voice queries (Speech-To-Text) and AI answer read-aloud (Text-To-Speech).
+- 💾 **LocalStorage Session Persistence**: Chat logs persist across page refreshes in browser `localStorage`.
 - 📄 **PDF Document & OCR Inspector**: Side-by-side page renderer and text inspector allowing users to audit raw extracted vs. OCR-processed text page-by-page.
 - 🖼️ **HD Figure Lightbox & Inspector**: High-definition image previewer with pan, zoom, and download tools for extracted diagrams.
 - 🔒 **Ephemeral Privacy & Auto-Purge Storage**: Automatically purges temporary PDFs, page images, figures, and FAISS indices on new uploads, app startup, or when the user clicks **Clear**.
 - 🎨 **Human-Crafted Responsive UI**: Built with `Plus Jakarta Sans`, `JetBrains Mono`, Tailwind CSS glassmorphism, shimmer loading skeletons, and a collapsible mobile sidebar drawer.
 - 💾 **Export Utilities**: One-click export of chat transcripts to Markdown (`.md`) or JSON (`.json`).
+
 
 ---
 

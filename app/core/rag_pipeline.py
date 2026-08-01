@@ -146,11 +146,8 @@ def extract_pdf_documents_and_figures(
     return documents
 
 
-def get_text_chunks(documents, model_name="Google AI"):
+def get_text_chunks(documents, model_name="Google AI", chunk_size=1000, chunk_overlap=200):
     """Splits Documents into smaller text chunks while retaining metadata."""
-    chunk_size = 1000 if model_name == "Google AI" else 500
-    chunk_overlap = 200 if model_name == "Google AI" else 50
-
     text_splitter = RecursiveCharacterTextSplitter(
         chunk_size=chunk_size,
         chunk_overlap=chunk_overlap,
@@ -201,3 +198,62 @@ def format_context_with_figures(docs):
 
     full_context = "\n\n".join(context_blocks)
     return full_context, associated_figures
+
+
+def generate_document_summary(documents, api_key, model_name="gemini-2.5-flash"):
+    """Generates a structured executive summary of the entire document set."""
+    if not documents:
+        return "No document text available to summarize."
+
+    sample_text = "\n\n".join([f"--- Page {d.metadata.get('page', 1)} ---\n{d.page_content[:1200]}" for d.index, d in enumerate(documents[:10])])
+
+    prompt = PromptTemplate(
+        template="""You are an expert technical document analyst. Create a high-level, well-structured Executive Summary of the following document content.
+Include:
+1. **Overview & Objective**
+2. **Key Concepts & Findings**
+3. **Important Tables / Data Figures Mentioned**
+
+Document Text:
+{text}
+
+Executive Summary:""",
+        input_variables=["text"]
+    )
+
+    llm = ChatGoogleGenerativeAI(
+        model=model_name,
+        google_api_key=api_key,
+        temperature=0.2
+    )
+
+    chain = prompt | llm | StrOutputParser()
+    return chain.invoke({"text": sample_text})
+
+
+def generate_document_faqs(documents, api_key, model_name="gemini-2.5-flash"):
+    """Generates top 5 frequently asked questions and answers based on document content."""
+    if not documents:
+        return "No document text available to generate FAQs."
+
+    sample_text = "\n\n".join([f"--- Page {d.metadata.get('page', 1)} ---\n{d.page_content[:1000]}" for d in documents[:8]])
+
+    prompt = PromptTemplate(
+        template="""You are an AI assistant. Based on the following document text, generate 5 key Questions and Answers (FAQs) that a user would likely ask about this document. Format as clean Markdown.
+
+Document Text:
+{text}
+
+Top 5 Document FAQs:""",
+        input_variables=["text"]
+    )
+
+    llm = ChatGoogleGenerativeAI(
+        model=model_name,
+        google_api_key=api_key,
+        temperature=0.3
+    )
+
+    chain = prompt | llm | StrOutputParser()
+    return chain.invoke({"text": sample_text})
+
