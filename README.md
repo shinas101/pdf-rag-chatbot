@@ -13,6 +13,13 @@
 
 ---
 
+## 🖼️ Application Interface Preview
+
+![PDFChatbot UI Preview](assets/app_preview.png)
+
+---
+
+
 ## ✨ Key Features
 
 - 📄 **Multimodal PDF Processing**: Extracts text, page images, and embedded figures/diagrams using `PyMuPDF` (fitz) and `PyPDF2`.
@@ -48,7 +55,14 @@
 
 ---
 
+## 🏗️ System Architecture
+
+![PDFChatbot System Architecture](assets/architecture_diagram.png)
+
+---
+
 ## 📁 Repository Structure
+
 
 ```
 pdf-rag-chatbot/
