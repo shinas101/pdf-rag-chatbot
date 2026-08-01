@@ -1,0 +1,201 @@
+/* Custom Human-Designed Aesthetics & Animation Design System */
+
+:root {
+    --brand-bg: #090d16;
+    --brand-card: #121826;
+    --brand-border: #1e293b;
+    --brand-indigo: #6366f1;
+    --brand-violet: #8b5cf6;
+}
+
+body {
+    background-color: var(--brand-bg);
+    color: #f8fafc;
+    font-family: 'Plus Jakarta Sans', sans-serif;
+    -webkit-font-smoothing: antialiased;
+}
+
+/* Glassmorphism Card Elevation */
+.cyber-card {
+    background: rgba(18, 24, 38, 0.85);
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
+    border: 1px solid rgba(30, 41, 59, 0.8);
+    box-shadow: 0 10px 30px -10px rgba(0, 0, 0, 0.5);
+    transition: border-color 0.3s ease, box-shadow 0.3s ease, transform 0.2s ease;
+}
+
+.cyber-card:hover {
+    border-color: rgba(99, 102, 241, 0.35);
+    box-shadow: 0 14px 35px -10px rgba(99, 102, 241, 0.12);
+}
+
+/* Chat Bubbles Styling */
+.user-bubble {
+    background: linear-gradient(135deg, rgba(99, 102, 241, 0.25), rgba(139, 92, 246, 0.25));
+    border: 1px solid rgba(99, 102, 241, 0.4);
+    border-radius: 18px 18px 4px 18px;
+    box-shadow: 0 4px 20px rgba(99, 102, 241, 0.12);
+}
+
+.ai-bubble {
+    background: rgba(18, 24, 38, 0.95);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    border-radius: 18px 18px 18px 4px;
+    box-shadow: 0 4px 25px rgba(0, 0, 0, 0.4);
+}
+
+/* Animations */
+@keyframes fadeInUp {
+    from {
+        opacity: 0;
+        transform: translateY(8px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+.animate-fade-in-up {
+    animation: fadeInUp 0.3s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+/* Shimmer Loading Skeleton */
+@keyframes shimmer {
+    0% { background-position: -200% 0; }
+    100% { background-position: 200% 0; }
+}
+
+.shimmer-skeleton {
+    background: linear-gradient(90deg, rgba(30, 41, 59, 0.4) 25%, rgba(99, 102, 241, 0.15) 50%, rgba(30, 41, 59, 0.4) 75%);
+    background-size: 200% 100%;
+    animation: shimmer 1.5s infinite;
+}
+
+/* Streaming typing indicator cursor */
+.typing-cursor::after {
+    content: '▋';
+    color: #6366f1;
+    animation: blink 0.8s infinite;
+    margin-left: 3px;
+}
+
+@keyframes blink {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0; }
+}
+
+/* Prompt Chips */
+.prompt-chip {
+    background: rgba(30, 41, 59, 0.5);
+    border: 1px solid rgba(51, 65, 85, 0.6);
+    color: #94a3b8;
+    padding: 5px 12px;
+    border-radius: 9999px;
+    white-space: nowrap;
+    transition: all 0.2s ease;
+    cursor: pointer;
+    font-size: 11px;
+}
+
+.prompt-chip:hover {
+    background: rgba(99, 102, 241, 0.15);
+    border-color: rgba(99, 102, 241, 0.6);
+    color: #a5b4fc;
+    box-shadow: 0 0 12px rgba(99, 102, 241, 0.2);
+}
+
+/* Navigation Tabs */
+.tab-btn {
+    background: rgba(30, 41, 59, 0.3);
+    border: 1px solid rgba(51, 65, 85, 0.4);
+    color: #94a3b8;
+}
+
+.tab-btn:hover {
+    border-color: rgba(99, 102, 241, 0.4);
+    color: #c7d2fe;
+}
+
+.active-tab {
+    background: rgba(99, 102, 241, 0.15) !important;
+    border-color: rgba(99, 102, 241, 0.6) !important;
+    color: #a5b4fc !important;
+    box-shadow: 0 0 15px rgba(99, 102, 241, 0.15);
+}
+
+/* Citation Badges */
+.citation-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    background: rgba(139, 92, 246, 0.18);
+    border: 1px solid rgba(139, 92, 246, 0.4);
+    color: #c084fc;
+    padding: 2px 8px;
+    border-radius: 6px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.8em;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    margin: 0 2px;
+}
+
+.citation-link:hover {
+    background: rgba(99, 102, 241, 0.25);
+    border-color: #6366f1;
+    color: #a5b4fc;
+}
+
+/* Voice Recording Pulse Animation */
+.recording-active {
+    animation: micPulse 1.2s infinite alternate;
+    color: #f43f5e !important;
+}
+
+@keyframes micPulse {
+    0% { transform: scale(1); filter: drop-shadow(0 0 2px #f43f5e); }
+    100% { transform: scale(1.2); filter: drop-shadow(0 0 10px #f43f5e); }
+}
+
+/* Scrollbars */
+::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+}
+
+::-webkit-scrollbar-track {
+    background: rgba(18, 24, 38, 0.6);
+}
+
+::-webkit-scrollbar-thumb {
+    background: rgba(99, 102, 241, 0.3);
+    border-radius: 4px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+    background: rgba(99, 102, 241, 0.7);
+}
+
+/* Smooth Touch Scrolling */
+#chatStream, #figuresGallery, #activeDocList, #inspectorContainer, #pageTextContent {
+    overflow-y: auto !important;
+    scroll-behavior: smooth;
+    -webkit-overflow-scrolling: touch;
+    overscroll-behavior: contain;
+}
+
+/* Responsive Overrides */
+@media (max-width: 1024px) {
+    #sidebarPanel {
+        position: fixed;
+        inset: 0;
+        top: 60px;
+        z-index: 40;
+        background: rgba(9, 13, 22, 0.95);
+        backdrop-filter: blur(25px);
+        padding: 1rem;
+        overflow-y: auto;
+    }
+}

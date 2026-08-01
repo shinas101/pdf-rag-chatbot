@@ -1,0 +1,36 @@
+# Byte-compiled / optimized files
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Environment & API keys
+.env
+.env.local
+.env.development
+
+# Storage & Ephemeral files
+storage/uploads/*
+storage/figures/*
+storage/page_images/*
+storage/faiss_index/*
+!storage/**/.gitkeep
+faiss_index/
+extracted_figures/
+uploaded_pdfs/
+page_images/
+test_images/
+*.pdf
+conversation_history.csv
+
+# Virtual Environments
+venv/
+.venv/
+env/
+ENV/
+
+# IDE & OS Metadata
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+

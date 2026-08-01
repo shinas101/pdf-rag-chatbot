@@ -1,0 +1,340 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Nexus — PDF RAG & OCR Intelligence</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    colors: {
+                        brand: {
+                            50: '#f5f3ff',
+                            100: '#ede9fe',
+                            500: '#6366f1',
+                            600: '#4f46e5',
+                            700: '#4338ca',
+                            900: '#1e1b4b',
+                            dark: '#090d16',
+                            card: '#121826',
+                            border: '#1e293b'
+                        }
+                    },
+                    fontFamily: {
+                        sans: ['"Plus Jakarta Sans"', 'Inter', 'sans-serif'],
+                        mono: ['"JetBrains Mono"', 'monospace']
+                    }
+                }
+            }
+        }
+    </script>
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <!-- Marked.js for Markdown -->
+    <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+    <!-- Custom CSS -->
+    <link rel="stylesheet" href="/static/css/styles.css">
+</head>
+<body class="bg-brand-dark text-slate-100 font-sans min-h-screen flex flex-col selection:bg-indigo-500 selection:text-white">
+
+    <!-- Background Glow Elements -->
+    <div class="fixed inset-0 pointer-events-none z-0 overflow-hidden">
+        <div class="absolute -top-32 left-1/4 w-[500px] h-[500px] bg-indigo-600/10 rounded-full blur-[140px] animate-pulse"></div>
+        <div class="absolute bottom-0 right-1/4 w-[450px] h-[450px] bg-violet-600/10 rounded-full blur-[140px]"></div>
+    </div>
+
+    <!-- Header Navbar -->
+    <header class="relative z-30 border-b border-brand-border/80 backdrop-blur-xl bg-slate-950/80 px-4 lg:px-8 py-3.5 flex items-center justify-between shadow-sm">
+        <div class="flex items-center space-x-3.5">
+            <!-- Mobile Sidebar Toggle Drawer Button -->
+            <button id="mobileMenuBtn" class="lg:hidden p-2 rounded-xl bg-slate-900 border border-slate-800 text-slate-300 hover:text-white">
+                <i data-lucide="menu" class="w-5 h-5"></i>
+            </button>
+
+            <div class="w-9 h-9 rounded-xl bg-gradient-to-tr from-indigo-500 to-violet-500 p-[1px] shadow-lg shadow-indigo-500/20">
+                <div class="w-full h-full bg-slate-950 rounded-[11px] flex items-center justify-center">
+                    <i data-lucide="sparkles" class="w-4 h-4 text-indigo-400"></i>
+                </div>
+            </div>
+            <div>
+                <div class="flex items-center gap-2">
+                    <h1 class="text-base font-bold tracking-tight font-sans text-slate-100">
+                        Nexus <span class="text-xs font-mono font-normal px-2 py-0.5 rounded-full bg-indigo-500/10 border border-indigo-500/30 text-indigo-400">v3.0</span>
+                    </h1>
+                </div>
+                <p class="text-[11px] text-slate-400 font-sans flex items-center gap-1.5">
+                    <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
+                    Document AI & Vision OCR Active
+                </p>
+            </div>
+        </div>
+
+        <!-- API Key, OCR Engine Selector & Export Controls -->
+        <div class="flex items-center space-x-2.5">
+            <div class="relative hidden sm:flex items-center">
+                <i data-lucide="key" class="w-3.5 h-3.5 text-slate-400 absolute left-3 pointer-events-none"></i>
+                <input type="password" id="apiKeyInput" value="" placeholder="Gemini API Key..."
+                    class="bg-slate-900/90 border border-slate-800 focus:border-indigo-500 rounded-xl pl-8 pr-3 py-1.5 text-xs text-slate-200 font-mono outline-none w-48 sm:w-60 shadow-inner transition-all placeholder:text-slate-500">
+            </div>
+
+            <!-- Export Chat Menu -->
+            <div class="relative group">
+                <button id="exportMenuBtn" class="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-900 border border-slate-800 text-slate-300 text-xs font-medium hover:border-indigo-500 hover:text-white transition-all shadow-sm">
+                    <i data-lucide="download" class="w-3.5 h-3.5 text-indigo-400"></i> <span class="hidden sm:inline">Export</span> <i data-lucide="chevron-down" class="w-3 h-3 text-slate-500"></i>
+                </button>
+                <div class="absolute right-0 top-full mt-1 hidden group-hover:flex flex-col bg-slate-900 border border-slate-800 rounded-xl shadow-xl overflow-hidden z-40 text-xs w-40 p-1">
+                    <button id="exportMarkdownBtn" class="px-3 py-2 text-left hover:bg-indigo-500/10 hover:text-indigo-300 text-slate-300 rounded-lg transition-colors flex items-center gap-2 font-mono"><i data-lucide="file-text" class="w-3.5 h-3.5"></i> Markdown</button>
+                    <button id="exportJsonBtn" class="px-3 py-2 text-left hover:bg-violet-500/10 hover:text-violet-300 text-slate-300 rounded-lg transition-colors flex items-center gap-2 font-mono"><i data-lucide="code" class="w-3.5 h-3.5"></i> JSON</button>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Workspace Grid -->
+    <main class="relative z-10 flex-1 grid grid-cols-1 lg:grid-cols-12 gap-5 p-4 lg:p-6 min-h-0 w-full max-w-[1700px] mx-auto">
+        
+        <!-- LEFT SIDEBAR PANEL: Upload & Figures (Collapsible on Mobile) -->
+        <aside id="sidebarPanel" class="lg:col-span-4 flex flex-col gap-5 min-h-0 hidden lg:flex">
+            
+            <!-- Upload Box with OCR Mode -->
+            <div class="cyber-card p-5 rounded-2xl flex flex-col gap-4 shrink-0 shadow-xl shadow-indigo-950/10">
+                <div class="flex items-center justify-between">
+                    <h2 class="text-xs font-bold tracking-wider text-slate-300 uppercase flex items-center gap-2 font-sans">
+                        <i data-lucide="file-up" class="w-4 h-4 text-indigo-400"></i> Upload Document
+                    </h2>
+                    <span id="docStatusBadge" class="text-[10px] font-mono px-2.5 py-1 rounded-full bg-slate-800 text-slate-400 border border-slate-700">READY</span>
+                </div>
+
+                <!-- OCR Mode Selection Dropdown -->
+                <div class="flex items-center justify-between bg-slate-900/80 p-2.5 rounded-xl border border-slate-800/80 text-xs">
+                    <label for="ocrModeSelect" class="text-slate-400 flex items-center gap-1.5 font-medium">
+                        <i data-lucide="scan" class="w-3.5 h-3.5 text-violet-400"></i> OCR Mode:
+                    </label>
+                    <select id="ocrModeSelect" class="bg-slate-950 text-indigo-300 border border-slate-800 rounded-lg px-2.5 py-1 outline-none text-xs font-mono focus:border-indigo-500 transition-colors">
+                        <option value="auto">🤖 Auto OCR (Scanned PDFs)</option>
+                        <option value="force">⚡ Force Vision OCR</option>
+                        <option value="off">🚫 Disable OCR</option>
+                    </select>
+                </div>
+
+                <!-- Drag & Drop Target -->
+                <div id="dropzone" class="border-2 border-dashed border-indigo-500/20 hover:border-indigo-500 bg-slate-950/40 hover:bg-indigo-500/5 rounded-2xl p-5 text-center cursor-pointer transition-all duration-300 group flex flex-col items-center justify-center">
+                    <div class="w-11 h-11 rounded-2xl bg-indigo-500/10 group-hover:scale-105 flex items-center justify-center text-indigo-400 mb-2 transition-transform shadow-inner border border-indigo-500/20">
+                        <i data-lucide="cloud-upload" class="w-5 h-5"></i>
+                    </div>
+                    <p class="text-xs font-semibold text-slate-200">Drag & Drop PDF here or <span class="text-indigo-400 underline">Browse</span></p>
+                    <p class="text-[11px] text-slate-500 mt-1 font-mono">Processes Digital & Scanned PDF pages</p>
+                    <input type="file" id="pdfFileInput" accept="application/pdf" multiple class="hidden">
+                </div>
+
+                <!-- Upload Progress & Shimmer Skeleton -->
+                <div id="uploadProgress" class="hidden space-y-2">
+                    <div class="w-full bg-slate-800 rounded-full h-2 overflow-hidden">
+                        <div id="progressBar" class="bg-gradient-to-r from-indigo-500 via-violet-500 to-emerald-400 h-full w-0 transition-all duration-300"></div>
+                    </div>
+                    <p id="uploadStatusText" class="text-[11px] font-mono text-indigo-400 text-center animate-pulse">Processing document...</p>
+                </div>
+
+                <div id="activeDocList" class="flex flex-col gap-2 max-h-28 overflow-y-auto pr-1"></div>
+            </div>
+
+            <!-- Extracted Figures Gallery Card -->
+            <div class="cyber-card p-5 rounded-2xl flex-1 flex flex-col min-h-0 shadow-xl shadow-indigo-950/10">
+                <div class="flex items-center justify-between pb-3 border-b border-slate-800/80 shrink-0">
+                    <h2 class="text-xs font-bold tracking-wider text-slate-300 uppercase flex items-center gap-2 font-sans">
+                        <i data-lucide="image" class="w-4 h-4 text-violet-400"></i> Extracted Figures (<span id="figureCount" class="text-indigo-400">0</span>)
+                    </h2>
+                    <button id="refreshFiguresBtn" class="text-slate-400 hover:text-indigo-400 transition-colors p-1">
+                        <i data-lucide="rotate-cw" class="w-3.5 h-3.5"></i>
+                    </button>
+                </div>
+
+                <div id="figuresGallery" class="flex-1 grid grid-cols-2 gap-3 overflow-y-auto p-1 mt-3 max-h-[45vh] min-h-[180px]">
+                    <div class="col-span-2 text-center py-10 text-slate-500 text-xs font-mono">
+                        <i data-lucide="image-off" class="w-8 h-8 mx-auto mb-2 opacity-40"></i>
+                        No extracted figures yet. Upload a PDF to extract diagrams.
+                    </div>
+                </div>
+            </div>
+        </aside>
+
+        <!-- CENTER & RIGHT MAIN WORKSPACE: Tabbed Views -->
+        <section class="lg:col-span-8 flex flex-col cyber-card rounded-2xl min-h-0 overflow-hidden shadow-xl shadow-indigo-950/10">
+            
+            <!-- Navigation Tab Bar -->
+            <div class="px-5 py-3 border-b border-slate-800/80 bg-slate-950/70 flex items-center justify-between shrink-0 flex-wrap gap-2">
+                <div class="flex items-center space-x-1.5 font-sans text-xs">
+                    <button id="tabChatBtn" class="tab-btn active-tab px-4 py-2 rounded-xl font-semibold flex items-center gap-2 transition-all">
+                        <i data-lucide="message-square" class="w-4 h-4 text-indigo-400"></i> Neural Stream Chat
+                    </button>
+                    <button id="tabViewerBtn" class="tab-btn px-4 py-2 rounded-xl font-semibold flex items-center gap-2 text-slate-400 hover:text-slate-200 transition-all">
+                        <i data-lucide="file-text" class="w-4 h-4 text-violet-400"></i> PDF & OCR Viewer
+                    </button>
+                    <button id="tabMetricsBtn" class="tab-btn px-4 py-2 rounded-xl font-semibold flex items-center gap-2 text-slate-400 hover:text-slate-200 transition-all">
+                        <i data-lucide="bar-chart-2" class="w-4 h-4 text-emerald-400"></i> Metrics
+                    </button>
+                </div>
+
+                <button id="clearChatBtn" class="text-xs text-slate-400 hover:text-rose-400 flex items-center gap-1 font-mono transition-colors px-2 py-1 rounded-lg">
+                    <i data-lucide="trash-2" class="w-3.5 h-3.5"></i> Clear
+                </button>
+            </div>
+
+            <!-- VIEW 1: STREAMING CHAT INTERFACE -->
+            <div id="viewChat" class="flex-1 flex flex-col min-h-0">
+                
+                <!-- Messages Stream Scroll Container -->
+                <div id="chatStream" class="flex-1 overflow-y-auto p-5 space-y-4 max-h-[62vh] min-h-[380px]">
+                    
+                    <!-- Welcome Assistant Message Bubble -->
+                    <div class="flex items-start space-x-3.5 animate-fade-in-up">
+                        <div class="w-8 h-8 rounded-xl bg-indigo-500/10 border border-indigo-500/30 flex items-center justify-center shrink-0 mt-0.5">
+                            <i data-lucide="bot" class="w-4 h-4 text-indigo-400"></i>
+                        </div>
+                        <div class="chat-bubble ai-bubble p-4.5 rounded-2xl max-w-[88%] text-xs leading-relaxed font-sans">
+                            <div class="flex items-center justify-between mb-1.5 border-b border-slate-800/60 pb-1.5">
+                                <span class="font-bold text-indigo-300 font-sans tracking-tight">Nexus Assistant</span>
+                                <span class="text-[10px] font-mono text-slate-500">System Ready</span>
+                            </div>
+                            Welcome! Upload any digital or scanned image PDF. I will run OCR if needed, extract figures, and stream answers token-by-token with interactive figure embeds and voice synthesis support.
+                        </div>
+                    </div>
+
+                </div>
+
+                <!-- Suggested Prompt Chips -->
+                <div class="px-4 py-2 border-t border-slate-800/60 flex items-center gap-2 overflow-x-auto text-[11px] font-sans shrink-0 bg-slate-950/40">
+                    <span class="text-slate-500 font-mono text-[10px] uppercase shrink-0">Prompts:</span>
+                    <button class="prompt-chip">Summarize main points</button>
+                    <button class="prompt-chip">What diagrams are in the document?</button>
+                    <button class="prompt-chip">Explain key specifications</button>
+                </div>
+
+                <!-- Input Form Box -->
+                <div class="p-3.5 border-t border-slate-800/80 bg-slate-950/80 shrink-0">
+                    <form id="chatForm" class="flex items-center gap-2">
+                        <div class="relative flex-1">
+                            <input type="text" id="userInput" placeholder="Ask a question about your PDF..."
+                                class="w-full bg-slate-900/90 border border-slate-800 focus:border-indigo-500 rounded-xl pl-4 pr-12 py-3 text-xs text-slate-100 placeholder-slate-500 outline-none shadow-inner transition-all font-sans">
+                            
+                            <!-- Voice Mic Button -->
+                            <button type="button" id="voiceMicBtn" title="Speak Question" class="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-indigo-400 transition-colors p-1">
+                                <i data-lucide="mic" class="w-4 h-4"></i>
+                            </button>
+                        </div>
+                        <button type="submit" id="sendBtn" class="px-5 py-3 rounded-xl bg-gradient-to-r from-indigo-500 to-violet-600 hover:from-indigo-400 hover:to-violet-500 text-white font-semibold text-xs flex items-center gap-2 shadow-lg shadow-indigo-500/20 transition-all shrink-0">
+                            <span>Send</span>
+                            <i data-lucide="send" class="w-3.5 h-3.5"></i>
+                        </button>
+                    </form>
+                </div>
+            </div>
+
+            <!-- VIEW 2: PDF DOCUMENT PAGE VIEWER & OCR INSPECTOR -->
+            <div id="viewViewer" class="flex-1 flex flex-col min-h-0 hidden">
+                <div class="p-3.5 border-b border-slate-800 bg-slate-950/60 flex items-center justify-between text-xs font-sans shrink-0 flex-wrap gap-2">
+                    <div class="flex items-center gap-2 font-mono">
+                        <span class="text-slate-400 text-xs">PAGE:</span>
+                        <button id="prevPageBtn" class="px-2.5 py-1 bg-slate-900 border border-slate-800 rounded-lg hover:bg-indigo-500/20 text-indigo-400"><i data-lucide="chevron-left" class="w-3.5 h-3.5"></i></button>
+                        <span id="pageIndicator" class="text-indigo-300 font-bold px-1">1 / 1</span>
+                        <button id="nextPageBtn" class="px-2.5 py-1 bg-slate-900 border border-slate-800 rounded-lg hover:bg-indigo-500/20 text-indigo-400"><i data-lucide="chevron-right" class="w-3.5 h-3.5"></i></button>
+                    </div>
+                    <div id="pageOcrStatusBadge" class="px-3 py-1 rounded-full bg-violet-500/20 border border-violet-500/30 text-violet-300 font-mono text-[11px]">
+                        OCR Status: Ready
+                    </div>
+                </div>
+
+                <div class="flex-1 grid grid-cols-1 md:grid-cols-2 gap-4 p-4 min-h-0 overflow-y-auto">
+                    <!-- Rendered Page Image Preview -->
+                    <div class="bg-slate-950/90 rounded-2xl border border-slate-800 p-3 flex flex-col items-center justify-center min-h-[300px] overflow-y-auto">
+                        <div id="pageImgContainer" class="w-full h-full flex items-center justify-center">
+                            <p class="text-xs text-slate-500 font-mono text-center">Upload a PDF to view rendered page preview.</p>
+                        </div>
+                    </div>
+
+                    <!-- Extracted / OCR Text Inspector -->
+                    <div class="bg-slate-950/90 rounded-2xl border border-slate-800 p-4 flex flex-col min-h-[300px]">
+                        <div class="flex items-center justify-between mb-2 shrink-0">
+                            <h3 class="text-xs font-bold text-indigo-400 flex items-center gap-1.5 font-sans">
+                                <i data-lucide="file-text" class="w-4 h-4"></i> Extracted & OCR Text
+                            </h3>
+                            <button id="copyPageTextBtn" class="text-[10px] text-slate-400 hover:text-indigo-400 flex items-center gap-1 font-mono">
+                                <i data-lucide="copy" class="w-3 h-3"></i> Copy Text
+                            </button>
+                        </div>
+                        <div id="pageTextContent" class="flex-1 overflow-y-auto text-xs font-mono leading-relaxed text-slate-300 bg-slate-900/60 p-3.5 rounded-xl border border-slate-800/80 select-text whitespace-pre-wrap">
+                            No text extracted yet. Process a PDF document.
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- VIEW 3: METRICS DASHBOARD -->
+            <div id="viewMetrics" class="flex-1 flex flex-col p-5 min-h-0 hidden overflow-y-auto space-y-5">
+                <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 text-center font-mono">
+                    <div class="p-4 bg-slate-900/80 rounded-2xl border border-slate-800">
+                        <p class="text-[10px] text-slate-500 uppercase">INDEXED CHUNKS</p>
+                        <p id="statChunks" class="text-2xl font-bold text-indigo-400 mt-1">0</p>
+                    </div>
+                    <div class="p-4 bg-slate-900/80 rounded-2xl border border-slate-800">
+                        <p class="text-[10px] text-slate-500 uppercase">FIGURES STORED</p>
+                        <p id="statFigures" class="text-2xl font-bold text-violet-400 mt-1">0</p>
+                    </div>
+                    <div class="p-4 bg-slate-900/80 rounded-2xl border border-slate-800">
+                        <p class="text-[10px] text-slate-500 uppercase">SCANNED PAGES</p>
+                        <p id="statScanned" class="text-2xl font-bold text-amber-400 mt-1">0</p>
+                    </div>
+                    <div class="p-4 bg-slate-900/80 rounded-2xl border border-slate-800">
+                        <p class="text-[10px] text-slate-500 uppercase">OCR PROCESSED</p>
+                        <p id="statOcr" class="text-2xl font-bold text-emerald-400 mt-1">0</p>
+                    </div>
+                </div>
+
+                <div class="cyber-card p-5 rounded-2xl flex-1 flex flex-col min-h-0 shadow-lg">
+                    <h2 class="text-xs font-bold text-slate-300 uppercase flex items-center gap-2 pb-3 border-b border-slate-800 shrink-0 font-sans">
+                        <i data-lucide="maximize-2" class="w-4 h-4 text-violet-400"></i> High Definition Figure Inspector
+                    </h2>
+                    <div id="inspectorContainer" class="flex-1 flex flex-col items-center justify-center p-4 text-center min-h-[220px] overflow-y-auto">
+                        <i data-lucide="eye" class="w-10 h-10 text-slate-600 mb-2 opacity-50"></i>
+                        <p class="text-xs text-slate-400 font-sans">Select any figure thumbnail from gallery or chat response to inspect in high definition.</p>
+                    </div>
+                </div>
+            </div>
+
+        </section>
+
+    </main>
+
+    <!-- Lightbox Modal -->
+    <div id="imageModal" class="fixed inset-0 z-50 bg-slate-950/90 backdrop-blur-md hidden flex items-center justify-center p-4 lg:p-8 animate-fade-in-up">
+        <div class="relative max-w-4xl max-h-[90vh] cyber-card rounded-2xl p-5 border border-indigo-500/30 flex flex-col items-center shadow-2xl">
+            
+            <div class="absolute top-4 right-4 z-10 flex items-center gap-2">
+                <button id="downloadModalImgBtn" title="Download Figure" class="w-9 h-9 rounded-xl bg-slate-900 border border-slate-800 text-indigo-400 hover:text-indigo-300 flex items-center justify-center transition-colors">
+                    <i data-lucide="download" class="w-4 h-4"></i>
+                </button>
+                <button id="closeModalBtn" title="Close" class="w-9 h-9 rounded-xl bg-slate-900 border border-slate-800 text-slate-300 hover:text-white flex items-center justify-center transition-colors">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+
+            <img id="modalImg" src="" alt="Figure Preview" class="max-h-[75vh] w-auto rounded-xl object-contain mx-auto transition-transform duration-200">
+            <p id="modalCaption" class="text-center text-xs font-mono text-indigo-300 mt-4 font-semibold"></p>
+        </div>
+    </div>
+
+    <!-- Frontend JS Controller -->
+    <script src="/static/js/app.js"></script>
+    <script>
+        lucide.createIcons();
+    </script>
+</body>
+</html>
